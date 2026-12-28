@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14171a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stempel KTP">
+<!-- Kebijakan ini membuat browser menolak semua kiriman data ke luar dari halaman ini. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Stempel KTP</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--bar:rgba(255,255,255,.78);--stage:#dfe5ea;--fill:#e9edf0;--on:#fff;--ink:#111416;--soft:#57616a;--line:#8b959d;--red:#c91d12;--keluar:cubic-bezier(.23,1,.32,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--bar:rgba(20,23,26,.78);--stage:#22282d;--fill:#262c31;--on:#4b555d;--ink:#f1f3f4;--soft:#a9b3ba;--line:#66717a;--red:#ff6a5c}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,sans-serif}
+main{--sisi:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));max-width:560px;margin:0 auto;padding:20px var(--sisi) 0;display:grid;gap:16px}
+p{margin:0}
+[hidden]{display:none!important}
+#kepala{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+h1{font-size:2rem;line-height:1.05;letter-spacing:-.02em;margin:0}
+#janji{color:var(--soft);margin-top:-8px;max-width:34ch}
+
+#stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;margin:0 calc(var(--sisi)*-1);background:var(--stage);min-height:200px;display:grid;place-items:center;padding:14px}
+#view{position:relative;transition:opacity 240ms var(--keluar),transform 240ms var(--keluar)}
+@starting-style{#view{opacity:0;transform:scale(.97)}}
+#view canvas,#view img{position:absolute;inset:0;width:100%;height:100%;border-radius:4px}
+#shade{position:absolute;inset:0;background:rgba(0,0,0,.6);pointer-events:none}
+#box{position:absolute;outline:2px solid #fff;touch-action:none;cursor:move}
+#box::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(100%/3 - .5px),rgba(255,255,255,.6) 0 calc(100%/3 + .5px),transparent 0 calc(200%/3 - .5px),rgba(255,255,255,.6) 0 calc(200%/3 + .5px),transparent 0),linear-gradient(transparent calc(100%/3 - .5px),rgba(255,255,255,.6) 0 calc(100%/3 + .5px),transparent 0 calc(200%/3 - .5px),rgba(255,255,255,.6) 0 calc(200%/3 + .5px),transparent 0)}
+#box .h{position:absolute;width:44px;height:44px;margin:-22px;min-height:0;padding:0;background:none;border-radius:50%;touch-action:none;display:grid;place-items:center;transform:none}
+.h::before{content:"";width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #c91d12;transition:transform 140ms var(--keluar)}
+.h:active::before{transform:scale(1.25)}
+
+button,.pick{font:inherit;font-weight:600;min-height:48px;padding:6px 14px;border:0;border-radius:12px;cursor:pointer;color:var(--ink);background:var(--fill);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform 140ms var(--keluar),background-color 140ms ease,color 140ms ease,opacity 140ms ease}
+button:active:not(:disabled),.pick:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default}
+.main,#stage .pick{background:var(--ink);color:var(--bg)}
+.main{width:100%}
+.pick{position:relative;display:grid;place-items:center}
+#stage .pick{padding-inline:32px}
+#kepala .pick{min-height:44px;flex-shrink:0}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.polos{background:none;color:var(--soft);justify-self:center}
+:focus-visible,.pick:focus-within{outline:3px solid var(--red);outline-offset:2px}
+
+.panel{display:grid;gap:20px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--fill)}
+.tabs button{position:relative;background:none;border-radius:0;color:var(--soft)}
+.tabs button::after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--red);opacity:0;transform:scaleX(.6);transition:transform 160ms var(--keluar),opacity 160ms var(--keluar)}
+.tabs [aria-selected=true]{color:var(--ink)}
+.tabs [aria-selected=true]::after{opacity:1;transform:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--fill);border-radius:12px;padding:3px}
+.row button{min-height:42px;padding:4px;border-radius:9px;background:none}
+.row [aria-pressed=true]{background:var(--on);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.alat{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.alat button{display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 2px 8px;font-size:.75rem;line-height:1.2}
+.alat svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+label.f{display:grid;gap:6px;font-weight:600}
+input[type=text]{font:inherit;font-weight:400;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:8px 14px;width:100%}
+::placeholder{color:var(--soft);opacity:1}
+#tgl{color:var(--soft)}
+.s{display:grid;grid-template-columns:1fr auto;font-weight:600}
+.s output,.nilai{font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+.s input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;touch-action:pan-y;border-radius:12px;--rel:linear-gradient(90deg,var(--fill) var(--a,0%),var(--red) 0 var(--b,0%),var(--fill) 0)}
+.s input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--rel)}
+.s input::-moz-range-track{height:6px;border-radius:3px;background:var(--rel)}
+.s input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.28);transition:transform 140ms var(--keluar)}
+.s input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.28)}
+.s input:active::-webkit-slider-thumb{transform:scale(1.12)}
+.c{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:600;cursor:pointer;-webkit-user-select:none;user-select:none}
+.c input{-webkit-appearance:none;appearance:none;flex-shrink:0;position:relative;width:52px;height:32px;margin:0;border-radius:16px;background:var(--line);cursor:pointer;transition:background-color 160ms ease}
+.c input::before{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform 160ms var(--keluar)}
+.c input:checked{background:var(--red)}
+.c input:checked::before{transform:translateX(20px)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+fieldset:disabled{opacity:.4}
+fieldset:disabled button{opacity:1}
+legend{font-weight:600;padding:0;margin-bottom:8px;width:100%}
+.nilai{float:right}
+#warna{display:flex;gap:12px}
+#warna button{width:44px;min-height:44px;padding:0;border-radius:50%;background:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px transparent}
+#warna button::before{content:"";width:32px;height:32px;border-radius:50%;background:rgb(var(--w));box-shadow:inset 0 0 0 1px var(--line)}
+#warna [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--red)}
+
+#bawah{position:sticky;bottom:0;z-index:3;margin:4px calc(var(--sisi)*-1) 0;padding:10px var(--sisi) calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;background:var(--bar);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+#msg{min-height:1.4em;line-height:1.4;font-size:.9375rem;text-align:center}
+#cropUI{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+
+/* Layar pendek (HP rebah): pratinjau ikut bergulir supaya kolomnya tidak tertutup. */
+@media(max-height:480px){#stage{position:relative;top:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-property:opacity,background-color,color!important}@starting-style{#view{transform:none}}button:active:not(:disabled),.pick:active{transform:none;opacity:.7}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){#bawah{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<main>
+<div id="kepala"><h1>Stempel KTP</h1></div>
+<p id="janji">Foto diproses di HP ini saja dan tidak dikirim ke mana pun.</p>
+<div id="stage">
+<div class="pick" id="pick"><span id="pickText">Pilih foto</span><input id="foto" type="file" accept="image/*" aria-label="Pilih foto dari galeri"></div>
+<div id="view" hidden>
+<canvas id="live"></canvas>
+<img id="out" alt="Hasil foto yang sudah distempel" hidden>
+<div id="shade" hidden></div>
+</div>
+</div>
+
+<div id="cropUI" class="panel" hidden>
+<p>Geser sudut atau kotaknya untuk memilih bagian yang dipakai.</p>
+<div class="row" id="rasio" role="group" aria-label="Bentuk potongan">
+<button type="button" data-v="0" aria-pressed="true">Bebas</button>
+<button type="button" data-v="1.5858" aria-pressed="false">KTP</button>
+<button type="button" data-v="1" aria-pressed="false">1:1</button>
+<button type="button" data-v="1.3333" aria-pressed="false">4:3</button>
+</div>
+<div class="two"><button id="cropNo" type="button">Batal</button><button id="cropOk" type="button" class="main">Potong</button></div>
+</div>
+
+<div id="editUI" class="panel">
+<div class="tabs" role="tablist">
+<button type="button" role="tab" id="t-isi" aria-controls="p-isi" aria-selected="true">Isi</button>
+<button type="button" role="tab" id="t-foto" aria-controls="p-foto" aria-selected="false" tabindex="-1">Foto</button>
+<button type="button" role="tab" id="t-cap" aria-controls="p-cap" aria-selected="false" tabindex="-1">Stempel</button>
+</div>
+
+<div class="panel" id="p-isi" role="tabpanel" aria-labelledby="t-isi">
+<label class="f" for="tujuan">Untuk keperluan apa<input id="tujuan" type="text" maxlength="80" autocomplete="off" placeholder="Misalnya sewa rumah"></label>
+<label class="f" for="penerima">Dikirim ke siapa<input id="penerima" type="text" maxlength="60" autocomplete="off" placeholder="Misalnya nama penerima"></label>
+<p id="tgl"></p>
+</div>
+
+<div class="panel" id="p-foto" role="tabpanel" aria-labelledby="t-foto" hidden>
+<p id="noFoto">Pilih foto dulu untuk mengaturnya.</p>
+<fieldset id="fotoSet" class="panel" disabled>
+<div class="alat">
+<button type="button" id="crop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15M2 7h15v15"/></svg>Potong</button>
+<button type="button" id="rotL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h5M4.6 9a8.2 8.2 0 1 1-.8 4.5"/></svg>Putar kiri</button>
+<button type="button" id="rotR"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="matrix(-1 0 0 1 24 0)"><path d="M4 4v5h5M4.6 9a8.2 8.2 0 1 1-.8 4.5"/></g></svg>Putar kanan</button>
+<button type="button" id="flipH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2.5M12 9v2M12 14v2M12 19.5v1.5M8.5 7v10H3zM15.5 7v10H21z"/></svg>Balik mendatar</button>
+<button type="button" id="flipV"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(90 12 12)"><path d="M12 3v2.5M12 9v2M12 14v2M12 19.5v1.5M8.5 7v10H3zM15.5 7v10H21z"/></g></svg>Balik tegak</button>
+</div>
+<label class="s">Luruskan<output></output><input type="range" id="lurus" min="-15" max="15" step="0.5" value="0" data-u="°"></label>
+<label class="s">Terang<output></output><input type="range" id="terang" min="-50" max="50" value="0"></label>
+<label class="s">Kontras<output></output><input type="range" id="kontras" min="-50" max="50" value="0"></label>
+<label class="c">Hitam putih<input type="checkbox" role="switch" id="bw"></label>
+<button type="button" class="polos" id="resetFoto">Kembalikan foto awal</button>
+</fieldset>
+</div>
+
+<div class="panel" id="p-cap" role="tabpanel" aria-labelledby="t-cap" hidden>
+<fieldset><legend>Jenis</legend><div class="row" id="jenis">
+<button type="button" data-v="ulang" aria-pressed="true">Berulang</button>
+<button type="button" data-v="satu" aria-pressed="false">Satu besar</button>
+<button type="button" data-v="pita" aria-pressed="false">Pita</button>
+</div></fieldset>
+<label class="s">Ukuran<output></output><input type="range" id="ukuran" min="50" max="250" step="5" value="100" data-u="%"></label>
+<label class="s">Transparan<output></output><input type="range" id="transparan" min="10" max="90" step="5" value="60" data-u="%"></label>
+<label class="s" id="jarakRow">Jarak<output></output><input type="range" id="jarak" min="60" max="250" step="5" value="100" data-u="%"></label>
+<label class="s">Kemiringan<output></output><input type="range" id="miring" min="-90" max="90" value="26" data-u="°"></label>
+<fieldset><legend>Warna<span class="nilai" id="warnaNama">Merah</span></legend><div id="warna">
+<button type="button" data-v="170,16,10" style="--w:170,16,10" aria-label="Merah" aria-pressed="true"></button>
+<button type="button" data-v="0,0,0" style="--w:0,0,0" aria-label="Hitam" aria-pressed="false"></button>
+<button type="button" data-v="12,60,160" style="--w:12,60,160" aria-label="Biru" aria-pressed="false"></button>
+<button type="button" data-v="255,255,255" style="--w:255,255,255" aria-label="Putih" aria-pressed="false"></button>
+</div></fieldset>
+<label class="c">Huruf besar semua<input type="checkbox" role="switch" id="kapital" checked></label>
+<button type="button" class="polos" id="resetCap">Kembalikan stempel awal</button>
+</div>
+
+<div id="bawah">
+<p id="msg" role="status">Pilih foto, lalu isi keperluan dan penerimanya.</p>
+<button id="simpan" type="button" class="main" disabled>Simpan hasil</button>
+</div>
+</div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),msg=$('msg'),live=$('live'),out=$('out');
+const FULL={x:0,y:0,w:1,h:1},MAXSRC=3200,MAXOUT=2200;
+let asli=null,src=null,crop={...FULL},blob=null,url='',run=0,timer=0,raf=0,mode='edit';
+const pilih={jenis:'ulang',warna:'170,16,10',rasio:'0'};
+const num=i=>+$(i).value;
+const today=()=>new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+const ready=()=>src&&$('tujuan').value.trim()&&$('penerima').value.trim();
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+const drop=c=>{if(c&&c!==asli)c.width=c.height=0};
+
+// Susun foto: luruskan, potong, terang, kontras, hitam putih.
+function foto(max,k){
+  const W=src.width,H=src.height,cw=k.w*W,ch=k.h*H,z=Math.min(1,max/Math.max(cw,ch)),c=mk(cw*z,ch*z),g=c.getContext('2d');
+  const a=num('lurus')*Math.PI/180,s=Math.abs(Math.sin(a)),n=Math.cos(a)+s*Math.max(W/H,H/W);
+  g.imageSmoothingQuality='high';
+  g.save();g.scale(c.width/cw,c.height/ch);g.translate(-k.x*W,-k.y*H);
+  if(a){g.translate(W/2,H/2);g.rotate(a);g.scale(n,n);g.translate(-W/2,-H/2)}
+  g.drawImage(src,0,0);g.restore();
+  const t=num('terang')*1.6,v=num('kontras'),m=v<0?1+v/70:1+v/28,bw=$('bw').checked;
+  if(t||v||bw){
+    const d=g.getImageData(0,0,c.width,c.height),p=d.data,L=new Uint8ClampedArray(256);
+    for(let i=0;i<256;i++)L[i]=(i-128)*m+128+t;
+    for(let i=0;i<p.length;i+=4){
+      if(bw)p[i]=p[i+1]=p[i+2]=L[Math.round(p[i]*.299+p[i+1]*.587+p[i+2]*.114)];
+      else{p[i]=L[p[i]];p[i+1]=L[p[i+1]];p[i+2]=L[p[i+2]]}
+    }
+    g.putImageData(d,0,0);
+  }
+  return c;
+}
+
+function bagi(s,n){
+  const r=[];let b='';
+  for(const w of s.split(/\s+/)){if(b&&(b+' '+w).length>n){r.push(b);b=w}else b=b?b+' '+w:w}
+  if(b)r.push(b);
+  return r;
+}
+
+function cap(c){
+  const g=c.getContext('2d'),w=c.width,h=c.height;
+  const t=$('tujuan').value.trim(),p=$('penerima').value.trim(),besar=s=>$('kapital').checked?s.toUpperCase():s;
+  const bagian=[t?'Hanya untuk '+t:'',p?'dikirim ke '+p:'',today()].filter(Boolean).map(besar),line=bagian.join(', ');
+  const a=1-num('transparan')/100,col=pilih.warna,putih=col==='255,255,255',tepi=putih?'0,0,0':'255,255,255';
+  const u=num('ukuran')/100,sudut=-num('miring')*Math.PI/180;
+  let fs=Math.max(w,h)*.0375*u;
+  const font=x=>{g.font='700 '+x+'px Arial, sans-serif';g.lineWidth=x*.12};
+  const tulis=(s,x,y)=>{g.strokeText(s,x,y);g.fillText(s,x,y)};
+  g.save();g.translate(w/2,h/2);g.rotate(sudut);
+  g.textBaseline='middle';g.lineJoin='round';
+  g.strokeStyle='rgba('+tepi+','+a+')';g.fillStyle='rgba('+col+','+a+')';
+  const r=Math.hypot(w,h)/2;
+  if(pilih.jenis==='satu'){
+    const baris=bagian.flatMap(s=>bagi(s,26)),C=Math.abs(Math.cos(sudut)),S=Math.abs(Math.sin(sudut));
+    font(100);
+    const bw=Math.max(...baris.map(s=>g.measureText(s).width)),bh=baris.length*125;
+    fs=100*Math.min(w*.95/(bw*C+bh*S),h*.95/(bw*S+bh*C))*(u/2.5)**.35;
+    font(fs);g.textAlign='center';
+    baris.forEach((s,i)=>tulis(s,0,(i-(baris.length-1)/2)*fs*1.25));
+  }else if(pilih.jenis==='pita'){
+    fs*=1.15;font(fs);
+    g.fillRect(-r,-fs*1.1,r*2,fs*2.2);
+    g.fillStyle='rgba('+(putih?'0,0,0':'255,255,255')+','+Math.min(1,a+.4)+')';
+    const tw=g.measureText(line).width+fs*2;
+    for(let x=-tw/2+fs-Math.ceil(r/tw)*tw;x<r;x+=tw)g.fillText(line,x,0);
+  }else{
+    font(fs);
+    const j=num('jarak')/100,tw=g.measureText(line).width+fs*2.5*j,lh=fs*2.6*j;
+    for(let y=-r,n=0;y<=r;y+=lh,n++)for(let x=-r-(n%2)*tw/2;x<r;x+=tw)tulis(line,x,y);
+  }
+  g.restore();
+}
+
+// Ukuran pratinjau mengikuti layar, supaya foto tegak pun tetap muat.
+function muat(w,h){
+  const s=getComputedStyle($('stage')),aw=$('stage').clientWidth-parseFloat(s.paddingLeft||0)*2||300,ah=Math.max(170,innerHeight*(mode==='crop'?.5:.36)),z=Math.min(aw/w,ah/h);
+  $('view').style.width=Math.round(w*z)+'px';$('view').style.height=Math.round(h*z)+'px';
+}
+function lihat(){
+  raf=0;
+  if(!src)return;
+  const c=foto(1000,mode==='crop'?FULL:crop);
+  if(mode!=='crop')cap(c);
+  live.width=c.width;live.height=c.height;live.getContext('2d').drawImage(c,0,0);
+  muat(c.width,c.height);drop(c);
+  out.hidden=true;$('view').hidden=false;
+}
+function ubah(){
+  $('tgl').textContent='Tanggal stempel: '+today();
+  $('simpan').disabled=true;blob=null;run++;
+  clearTimeout(timer);
+  if(!src)return;
+  if(!raf)raf=requestAnimationFrame(lihat);
+  if(mode!=='crop')timer=setTimeout(jadi,350);
+}
+function jadi(){
+  const id=++run,c=foto(MAXOUT,crop);
+  cap(c);
+  c.toBlob(b=>{
+    drop(c);
+    if(id!==run)return;
+    if(!b){msg.textContent='Hasilnya gagal dibuat. Coba foto lain.';return}
+    const old=url;blob=b;url=URL.createObjectURL(b);
+    out.onload=()=>{if(id===run)out.hidden=false};
+    out.src=url;
+    if(old)setTimeout(()=>URL.revokeObjectURL(old),1000);
+    $('simpan').disabled=!ready();
+    msg.textContent=ready()?'Pastikan data di foto masih terbaca.':'Isi keperluan dan penerima untuk menyimpan.';
+  },'image/jpeg',.92);
+}
+
+$('foto').addEventListener('change',e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  msg.textContent='Membuka foto...';
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{
+    const k=Math.min(1,MAXSRC/Math.max(im.naturalWidth,im.naturalHeight)),c=mk(im.naturalWidth*k,im.naturalHeight*k),g=c.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    g.drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(u);
+    drop(src);const lama=asli;asli=src=c;drop(lama);
+    $('pickText').textContent='Ganti foto';$('kepala').append($('pick'));$('fotoSet').disabled=false;$('noFoto').hidden=true;
+    awalFoto();
+  };
+  im.onerror=()=>{URL.revokeObjectURL(u);msg.textContent='Foto ini tidak bisa dibuka. Pakai JPG atau PNG.'};
+  im.src=u;
+  e.target.value='';
+});
+
+// Putar dan balik. Bagian yang sudah dipotong ikut berpindah.
+function balik(jenis){
+  const W=src.width,H=src.height,putar=jenis==='L'||jenis==='R',c=putar?mk(H,W):mk(W,H),g=c.getContext('2d'),k=crop;
+  if(jenis==='R'){g.translate(H,0);g.rotate(Math.PI/2);crop={x:1-k.y-k.h,y:k.x,w:k.h,h:k.w}}
+  if(jenis==='L'){g.translate(0,W);g.rotate(-Math.PI/2);crop={x:k.y,y:1-k.x-k.w,w:k.h,h:k.w}}
+  if(jenis==='H'){g.translate(W,0);g.scale(-1,1);crop={...k,x:1-k.x-k.w}}
+  if(jenis==='V'){g.translate(0,H);g.scale(1,-1);crop={...k,y:1-k.y-k.h}}
+  g.drawImage(src,0,0);
+  if(!putar){$('lurus').value=-num('lurus');angka()}
+  drop(src);src=c;ubah();
+}
+for(const [i,j] of [['rotL','L'],['rotR','R'],['flipH','H'],['flipV','V']])$(i).addEventListener('click',()=>balik(j));
+
+const angka=()=>document.querySelectorAll('.s').forEach(l=>{
+  const i=l.querySelector('input'),f=(i.value-i.min)/(i.max-i.min),o=i.min<0?.5:0;
+  // Garis terisi dari nilai netral sampai posisi tombol geser.
+  for(const [n,v] of [['--a',o&&Math.min(o,f)],['--b',Math.max(o,f)]])i.style.setProperty(n,v?`calc(14px + ${v}*(100% - 28px))`:'0px');
+  l.querySelector('output').textContent=String(+i.value).replace('.',',')+(i.dataset.u||'');
+});
+function awalFoto(){
+  if(src!==asli)drop(src);
+  src=asli;crop={...FULL};
+  for(const i of ['lurus','terang','kontras'])$(i).value=0;
+  $('bw').checked=false;angka();ubah();
+}
+$('resetFoto').addEventListener('click',awalFoto);
+
+function set(grup,v){
+  pilih[grup]=v;
+  $(grup).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  if(grup==='warna')$('warnaNama').textContent=$('warna').querySelector('[aria-pressed=true]').getAttribute('aria-label');
+  if(grup==='jenis')$('jarakRow').hidden=v!=='ulang';
+}
+for(const grup of ['jenis','warna','rasio'])$(grup).addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  set(grup,b.dataset.v);
+  if(grup==='rasio')bentuk();else ubah();
+});
+$('resetCap').addEventListener('click',()=>{
+  for(const [i,v] of [['ukuran',100],['transparan',60],['jarak',100],['miring',26]])$(i).value=v;
+  $('kapital').checked=true;set('jenis','ulang');set('warna','170,16,10');angka();ubah();
+});
+$('editUI').addEventListener('input',()=>{angka();ubah()});
+
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function buka(t){
+  for(const x of tabs){const on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$(x.getAttribute('aria-controls')).hidden=!on}
+}
+tabs.forEach((t,i)=>{
+  t.addEventListener('click',()=>buka(t));
+  t.addEventListener('keydown',e=>{
+    const d={ArrowRight:1,ArrowLeft:-1}[e.key];
+    if(d){const n=tabs[(i+d+tabs.length)%tabs.length];buka(n);n.focus()}
+  });
+});
+
+// Potong: satu kotak dengan empat sudut, bisa disentuh atau memakai tombol panah.
+const box=document.createElement('div');let k={...FULL};
+box.id='box';box.tabIndex=0;box.setAttribute('role','group');box.setAttribute('aria-label','Kotak potong, geser dengan tombol panah');
+for(const [i,nama] of [['00','kiri atas'],['10','kanan atas'],['01','kiri bawah'],['11','kanan bawah']]){
+  const b=document.createElement('button');
+  b.type='button';b.className='h';b.dataset.h=i;b.setAttribute('aria-label','Sudut '+nama);
+  b.style.left=i[0]*100+'%';b.style.top=i[1]*100+'%';box.append(b);
+}
+const taruh=()=>{
+  for(const [s,v] of [['left',k.x],['top',k.y],['width',k.w],['height',k.h]])box.style[s]=v*100+'%';
+  const l=k.x*100+'%',r=(k.x+k.w)*100+'%',t=k.y*100+'%',b=(k.y+k.h)*100+'%';
+  $('shade').style.clipPath=`polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${l} ${t},${r} ${t},${r} ${b},${l} ${b},${l} ${t})`;
+};
+const jepit=(v,a,b)=>Math.min(b,Math.max(a,v));
+const nr=()=>+pilih.rasio*src.height/src.width;
+function tarik(h,o,dx,dy){
+  if(!h){k={...o,x:jepit(o.x+dx,0,1-o.w),y:jepit(o.y+dy,0,1-o.h)};return taruh()}
+  const R=h[0]==='1',B=h[1]==='1',mw=R?1-o.x:o.x+o.w,mh=B?1-o.y:o.y+o.h;
+  let w=jepit(o.w+(R?dx:-dx),Math.min(.1,mw),mw),t=jepit(o.h+(B?dy:-dy),Math.min(.1,mh),mh);
+  if(nr()){t=w/nr();if(t>mh){t=mh;w=t*nr()}}
+  k={x:R?o.x:o.x+o.w-w,y:B?o.y:o.y+o.h-t,w,h:t};taruh();
+}
+function bentuk(){
+  if(!nr())return;
+  const cx=k.x+k.w/2,cy=k.y+k.h/2;let w=1,h=w/nr();
+  if(h>1){h=1;w=nr()}
+  k={w,h,x:jepit(cx-w/2,0,1-w),y:jepit(cy-h/2,0,1-h)};taruh();
+}
+box.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  const h=e.target.dataset.h||'',o={...k},x=e.clientX,y=e.clientY,r=$('view').getBoundingClientRect(),id=e.pointerId;
+  box.setPointerCapture(id);
+  const gerak=v=>{if(v.pointerId===id)tarik(h,o,(v.clientX-x)/r.width,(v.clientY-y)/r.height)};
+  const usai=v=>{if(v.pointerId===id)for(const n of ['pointermove','pointerup','pointercancel'])box.removeEventListener(n,n==='pointermove'?gerak:usai)};
+  box.addEventListener('pointermove',gerak);box.addEventListener('pointerup',usai);box.addEventListener('pointercancel',usai);
+});
+box.addEventListener('keydown',e=>{
+  const d={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];
+  if(d){e.preventDefault();tarik(e.target.dataset.h||'',{...k},...d)}
+});
+function modePotong(on){
+  mode=on?'crop':'edit';
+  $('cropUI').hidden=!on;$('editUI').hidden=on;$('pick').hidden=on;
+  $('shade').hidden=box.hidden=!on;
+  if(on){k={...crop};set('rasio','0');taruh();msg.textContent=''}
+  ubah();
+}
+$('view').append(box);box.hidden=true;
+$('crop').addEventListener('click',()=>modePotong(true));
+$('cropNo').addEventListener('click',()=>modePotong(false));
+$('cropOk').addEventListener('click',()=>{crop={...k};modePotong(false)});
+addEventListener('resize',()=>{if(src&&live.width)muat(live.width,live.height)});
+
+function unduh(){
+  const a=document.createElement('a');
+  a.href=url;a.download='ktp-stempel.jpg';
+  document.body.append(a);a.click();a.remove();
+  msg.textContent='Kalau filenya belum muncul, tekan lama gambarnya lalu simpan.';
+}
+$('simpan').addEventListener('click',async()=>{
+  if(!blob||!ready())return;
+  // Di iPhone, menu bagikan berisi pilihan Simpan Gambar ke galeri.
+  const file=new File([blob],'ktp-stempel.jpg',{type:'image/jpeg'});
+  const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(iOS&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});msg.textContent=''}
+    catch(e){if(e.name!=='AbortError')unduh()}
+    return;
+  }
+  unduh();
+});
+angka();ubah();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
